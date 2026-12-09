@@ -1,0 +1,420 @@
+@startuml
+
+
+
+
+
+/' Objects '/
+
+class CommandSender {
+	+CommandSender(std::shared_ptr<IQueue<std::string>> command_queue, const std::string& room_name)
+	+~CommandSender()
+	+SendCommand(const std::string& command) : RetStatus
+	+SendCommand(const std::string& command, const nlohmann::json& payload) : RetStatus
+	-command_queue : std::shared_ptr<IQueue<std::string>>
+	-room_name : std::string
+}
+
+
+class DataNotifier <template<typename T>> {
+	+DataNotifier(std::shared_ptr<IMemoryFeatcher<nlohmann::json>> memory_featcher, std::map<std::string, std::shared_ptr<IObserver<T>>> observers)
+	+~DataNotifier()
+	-last_data : nlohmann::json
+	-observers : std::map<std::string, std::shared_ptr<IObserver<T>>>
+	-memory_featcher : std::shared_ptr<IMemoryFeatcher<nlohmann::json>>
+	-compare(nlohmann::json& new_data) : void
+	+listen() : void
+}
+
+
+class HumidityComponent {
+	+HumidityComponent()
+	+~HumidityComponent()
+	+GetFrame() : QFrame*
+	-frame : QFrame*
+	-label : QLabel*
+	-status : RoomStatus
+	-mtx : std::mutex
+	+OnConnectionChanged(RoomStatus status) : void
+	+OnDataChanged(const float& data) : void
+}
+
+
+abstract class ICommandSender {
+	+ICommandSender()
+	+~ICommandSender()
+	+{abstract} SendCommand(const std::string& command) : RetStatus
+	+{abstract} SendCommand(const std::string& command, const nlohmann::json& payload) : RetStatus
+}
+
+
+abstract class IMemoryFeatcher <template<typename T>> {
+	+IMemoryFeatcher()
+	+~IMemoryFeatcher()
+	+{abstract} FetchData() : T
+}
+
+
+abstract class IObserver <template<typename T>> {
+	+IObserver()
+	+~IObserver()
+	-status : RoomStatus
+	-mtx : std::mutex
+	+{abstract} OnConnectionChanged(RoomStatus status) : void
+	+{abstract} OnDataChanged(const T& data) : void
+}
+
+
+abstract class IQueue <template<typename T>> {
+	+IQueue()
+	+~IQueue()
+	+{abstract} Dequeue() : T
+	+{abstract} Enqueue(const T& command) : int
+}
+
+
+abstract class IRoom {
+	+IRoom()
+	+~IRoom()
+	+{abstract} GetFrame() : QFrame*
+}
+
+
+abstract class IRoomComponent {
+	+IRoomComponent()
+	+~IRoomComponent()
+	+{abstract} GetFrame() : QFrame*
+}
+
+
+abstract class IStorage <template<typename T>> {
+	+IStorage()
+	+~IStorage()
+	+{abstract} Get(T& data) : RetStatus
+	+{abstract} Store(const T& data) : RetStatus
+}
+
+
+class LedComponent {
+	+LedComponent(std::shared_ptr<LedControl> led_control, uint8_t led_number)
+	+~LedComponent()
+	+GetFrame() : QFrame*
+	-led_frame : QFrame*
+	-led_slider : QSlider*
+	-led_control : std::shared_ptr<LedControl>
+	-led_number : uint8_t
+}
+
+
+class LedControl {
+	+LedControl(std::shared_ptr<ICommandSender> commandSender)
+	+~LedControl()
+	+SetBrightness(uint8_t ledNumber, uint8_t brightness) : RetStatus
+	+TurnOff(uint8_t ledNumber) : RetStatus
+	+TurnOn(uint8_t ledNumber) : RetStatus
+	-m_commandSender : std::shared_ptr<ICommandSender>
+}
+
+
+class MemoryFeatcher {
+	+MemoryFeatcher(std::unique_ptr<IStorage<std::string>> storage, std::unique_ptr<PosixSem> sem)
+	+~MemoryFeatcher()
+	+FetchData() : nlohmann::json
+	-storage : std::unique_ptr<IStorage<std::string>>
+	-sem : std::unique_ptr<PosixSem>
+}
+
+
+class PosixQueue <template<typename T>> {
+	+PosixQueue(std::string queueName)
+	+PosixQueue(std::string queueName, int modes)
+	+PosixQueue(std::string queueName, int modes, int size)
+	+PosixQueue(std::string queueName, int modes, int size, int msg_sizPe)
+	+PosixQueue(const PosixQueue& obj)
+	+PosixQueue(PosixQueue&& obj)
+	+~PosixQueue()
+	+operator=(PosixQueue&& obj) : PosixQueue&
+	+operator=(const PosixQueue& obj) : PosixQueue&
+	+Enqueue(const T& command) : QueueRet
+	+Dequeue() : T
+	-modes : int
+	-permessions : int
+	-m_queueDescriptor : mqd_t
+	+GetQueueName() : std::string
+	-m_queueName : std::string
+}
+
+
+class PosixSem {
+	+PosixSem(std::string name, int flags)
+	+PosixSem(std::string name, int flags, int mode, int value)
+	+PosixSem(const PosixSem& obj)
+	+PosixSem(PosixSem&& obj)
+	+~PosixSem()
+	+operator=(const PosixSem& obj) : PosixSem&
+	+operator=(PosixSem&& obj) : PosixSem&
+	+Post() : RetStatus
+	+TimedWait(int milliseconds) : RetStatus
+	+TryWait() : RetStatus
+	+Unlink() : RetStatus
+	+Wait() : RetStatus
+	+close() : RetStatus
+	+getValue(int& value) : RetStatus
+	+open(std::string name, int flags) : RetStatus
+	+open(std::string name, int flags, int mode, int value) : RetStatus
+	-flags : int
+	-modes : int
+	-value : int
+	-sem : sem_t*
+	-name : std::string
+}
+
+
+class PosixStorage {
+	+PosixStorage(std::string name, int flags, std::size_t size)
+	+PosixStorage(std::string name, int flags, int permissions, std::size_t size)
+	+PosixStorage(const PosixStorage& obj)
+	+PosixStorage(PosixStorage&& obj)
+	+~PosixStorage()
+	+operator=(const PosixStorage& obj) : PosixStorage&
+	+operator=(PosixStorage&& obj) : PosixStorage&
+	+Get(std::string& data) : RetStatus
+	+Store(const std::string& data) : RetStatus
+	-fd : int
+	-flags : int
+	-permissions : int
+	-{static} DEFAULT_SIZE : static constexpr std::size_t
+	-size : std::size_t
+	-name : std::string
+	-Map() : void
+	-Release() : void
+	-ptr_data : void*
+}
+
+
+class Room {
+	+Room(std::string name, std::vector<std::shared_ptr<IRoomComponent>> components)
+	+~Room()
+	+GetFrame() : QFrame*
+	-frame : QFrame*
+	-namae_label : QLabel*
+	-components : std::vector<std::shared_ptr<IRoomComponent>>
+}
+
+
+class StatusComponent {
+	+StatusComponent()
+	+~StatusComponent()
+	+GetFrame() : QFrame*
+	-frame : QFrame*
+	-label : QLabel*
+	+OnConnectionChanged(RoomStatus status) : void
+	+OnDataChanged(const uint8_t& data) : void
+}
+
+
+class TemperatureComponent {
+	+TemperatureComponent()
+	+~TemperatureComponent()
+	+GetFrame() : QFrame*
+	-frame : QFrame*
+	-label : QLabel*
+	-status : RoomStatus
+	-mtx : std::mutex
+	+OnConnectionChanged(RoomStatus status) : void
+	+OnDataChanged(const float& data) : void
+}
+
+
+enum COMMAND_ID {
+	INVALID_COMMAND
+	SET_LIGHT_BRIGHTNESS
+	TURN_OFF_LIGHT
+	TURN_ON_LIGHT
+}
+
+
+enum Executor_ID {
+	GUI
+	INVALID
+	VOICE_ASSISSTANT
+}
+
+
+enum QueueRet {
+	FAILURE
+	SUCCESS
+}
+
+
+enum RetStatus {
+	FAILURE
+	SUCCESS
+}
+
+
+enum RoomStatus {
+	CONNECTED
+	DISCONNECTED
+}
+
+
+class Command {
+	+command_id : COMMAND_ID
+	+queue_name : std::string
+	+room : std::string
+	+payloads : void*
+}
+
+
+
+
+
+/' Inheritance relationships '/
+
+ICommandSender <|-- CommandSender
+
+
+IMemoryFeatcher <|-- MemoryFeatcher
+
+
+IObserver <|-- HumidityComponent
+
+
+IObserver <|-- StatusComponent
+
+
+IObserver <|-- TemperatureComponent
+
+
+IQueue <|-- PosixQueue
+
+
+IRoom <|-- Room
+
+
+IRoomComponent <|-- HumidityComponent
+
+
+IRoomComponent <|-- LedComponent
+
+
+IRoomComponent <|-- StatusComponent
+
+
+IRoomComponent <|-- TemperatureComponent
+
+
+IStorage <|-- PosixStorage
+
+
+
+
+
+/' Aggregation relationships '/
+
+Command *-- COMMAND_ID
+
+
+DataNotifier *-- IObserver
+
+
+HumidityComponent *-- RoomStatus
+
+
+IObserver *-- RoomStatus
+
+
+LedComponent o-- LedControl
+
+
+LedControl o-- ICommandSender
+
+
+MemoryFeatcher o-- PosixSem
+
+
+Room o-- IRoomComponent
+
+
+TemperatureComponent *-- RoomStatus
+
+
+
+
+
+
+/' Dependency relationships '/
+
+ICommandSender <.. LedControl
+
+
+IObserver <.. DataNotifier
+
+
+IRoomComponent <.. Room
+
+
+LedControl <.. LedComponent
+
+
+PosixQueue <.. PosixQueue
+
+
+PosixQueue <.. PosixQueue
+
+
+PosixQueue <.. PosixQueue
+
+
+PosixQueue <.. PosixQueue
+
+
+PosixSem <.. MemoryFeatcher
+
+
+PosixSem <.. PosixSem
+
+
+PosixSem <.. PosixSem
+
+
+PosixSem <.. PosixSem
+
+
+PosixSem <.. PosixSem
+
+
+PosixStorage <.. PosixStorage
+
+
+PosixStorage <.. PosixStorage
+
+
+PosixStorage <.. PosixStorage
+
+
+PosixStorage <.. PosixStorage
+
+
+RoomStatus <.. HumidityComponent
+
+
+RoomStatus <.. IObserver
+
+
+RoomStatus <.. StatusComponent
+
+
+RoomStatus <.. TemperatureComponent
+
+
+
+
+
+
+/' Nested objects '/
+
+
+
+@enduml

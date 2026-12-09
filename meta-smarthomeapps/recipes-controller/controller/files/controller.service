@@ -1,0 +1,9 @@
+[Unit]
+Description=Smart home Controller
+
+[Service]
+ExecStart=/usr/bin/Controller
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

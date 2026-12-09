@@ -1,0 +1,17 @@
+@startuml
+skinparam componentStyle rectangle
+left to right direction
+
+component "ESP Room" as esp
+component "Controller" as ctrl
+component "Executor\n(GUI / Voice / Backend)" as exec
+database "Shared Memory" as shm
+
+esp  --> ctrl : <b>publish</b>\n/esp_name/temperature\n/esp_name/status\n/esp_name/led_status
+ctrl --> esp  : <b>publish</b>\n/esp_name/command
+
+exec <--> ctrl : command / command_ret
+ctrl --> shm   : store temperature,\nstatus, led_status
+
+exec <-- shm : Get the values of temperature status \n from shared memory 
+@enduml

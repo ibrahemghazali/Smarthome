@@ -1,0 +1,12 @@
+.vscode/
+certs/
+/meta-SmartHomeBase/recipes-mqttcerts/mqtt-certs/files/certs/
+/meta-SmartHomeBase/recipes-connectivity/mosquitto/files/certs/
+/SmartHome_esp/build/
+/SmartHome_esp/.cache/
+/SmartHome_esp/.cache/
+/SmartHome_esp/managed_components/
+/meta-smarthomeapps/recipes-controller/controller/files/Controller/build/
+/meta-smarthomeapps/recipes-gui/gui/files/GUI/build/
+/meta-smarthomeapps/recipes-controller/controller/files/Controller/.cache/
+/meta-smarthomeapps/recipes-gui/gui/files/GUI/.cache/

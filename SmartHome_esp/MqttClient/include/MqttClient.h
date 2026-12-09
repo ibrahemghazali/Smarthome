@@ -1,0 +1,89 @@
+#ifndef __MQTT_CLIENT_H__
+#define __MQTT_CLIENT_H__
+
+/*****************************************
+ *@breif: this is MqttClient for
+ *@Author: Ibraheem El-Ghazali
+ * created at Tue Nov 17 09:22:15 PM EET 2026
+ ***************************************/
+
+/***********************SECTION:Includes************************/
+#include <stddef.h>
+#include <string.h>
+#include <stdio.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/event_groups.h"
+#include "esp_system.h"
+#include "esp_event.h"
+#include "esp_log.h"
+#include "mqtt_client.h"
+#include "../../MqttCommon/MqttCommon.h"
+/***********************SECTION:macro definitions****************/
+
+/***********************SECTION:macro functions****************/
+
+/***********************SECTION:type definitions****************/
+typedef struct MqttClient MqttClient_t;
+struct MqttClient
+{
+    // this not assigned by user
+    esp_mqtt_client_handle_t client;
+
+    esp_mqtt_client_config_t mqtt_cfg;
+    void (*on_connection)(MqttClient_t *client);
+    void (*on_disconnection)(MqttClient_t *client);
+    void (*on_subscribe)(MqttClient_t *client);
+    void (*on_unsubscribe)(MqttClient_t *client);
+    void (*on_message)(MqttClient_t *client, MqttMessage_t msg);
+    void (*on_publish)(MqttClient_t *client);
+};
+/***********************SECTION:function delclerations****************/
+
+/***
+ * @brief:this used to init the MqttClient
+ * @para: a pointer to MqttClient_t
+ * @ret: ESP_OK on success, or ESP_FAIL on failure
+ ***/
+esp_err_t MqttClient_init(MqttClient_t *MqttClient_obj);
+
+/***
+ * @brief:this used to connect the MqttClient to the broker
+ * @para: a pointer to MqttClient_t
+ * @ret: ESP_OK on success, or ESP_FAIL on failureK
+ ***/
+esp_err_t MqttClient_connect(MqttClient_t *MqttClient_obj);
+
+/***
+ * @brief:this used to disconnect the MqttClient from the broker
+ * @para: a pointer to MqttClient_t
+ * @ret: ESP_OK on success, or ESP_FAIL on failure
+ ***/
+esp_err_t MqttClient_disconnect(MqttClient_t *MqttClient_obj);
+
+/***
+ * @brief:this used to make the client subscribe to a topic
+ * @para: a pointer to MqttClient_t
+ * @param:topic to subscribe too
+ * @ret: ESP_OK on success, or ESP_FAIL on failure
+ ***/
+esp_err_t MqttClient_subscribe(MqttClient_t *MqttClient_obj, const char *topic, uint8_t qos);
+
+/***
+ * @brief:this used to make the client unsubscribe from a topic
+ * @para: a pointer to MqttClient_t
+ * @param:topic to unsubscribe from
+ * @ret: ESP_OK on success, or ESP_FAIL on failure
+ ***/
+esp_err_t MqttClient_unsubscribe(MqttClient_t *MqttClient_obj, const char *topic);
+
+/***
+ * @brief:this used to publish a message on a topic
+ * @para: a pointer to MqttClient_t
+ * @param: topic to publish on
+ * @param: data to publish
+ * @ret: ESP_OK on success, or ESP_FAIL on failure
+ ***/
+esp_err_t MqttClient_publish(MqttClient_t *MqttClient_obj, const char *topic, const char *data, uint8_t size, uint8_t qos, bool retain);
+
+#endif /*__MQTT_CLIENT_H__*/

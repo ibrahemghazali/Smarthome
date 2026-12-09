@@ -1,0 +1,876 @@
+@startuml
+
+
+
+
+
+/' Objects '/
+
+class CmdRetHandler {
+	+CmdRetHandler(std::shared_ptr<ICommandIdGetter<COMMAND_ID>> commandIdGetter)
+	+~CmdRetHandler()
+	+AddRetQueue(Executor_ID id, std::shared_ptr<IQueue<std::string>> queue) : RetStatus
+	+Handle(const std::string& room, std::vector<uint8_t> message) : RetStatus
+	-executorQueues : std::map<Executor_ID, std::shared_ptr<IQueue<std::string>>>
+	-commandIdGetter : std::shared_ptr<ICommandIdGetter<COMMAND_ID>>
+}
+
+
+class CommandGetter <template<typename T>> {
+	+CommandGetter()
+	+CommandGetter(std::map<std::string, Icommand_t<COMMAND_ID>> m)
+	+~CommandGetter()
+	+GetCommand(std::string command_name) : Icommand_t<T>
+	-command_map : std::map<std::string, Icommand_t<COMMAND_ID>>
+}
+
+
+class CommandIdGetter {
+	+CommandIdGetter()
+	+CommandIdGetter(const std::map<std::string, COMMAND_ID>& commandIdMap)
+	+~CommandIdGetter()
+	+GetCommandId(std::string command_name) : COMMAND_ID
+	-{ : std::map<std::string, COMMAND_ID>commandIdMap{
+	-"LEDON" : std::map<std::string, COMMAND_ID>commandIdMap{{
+	-COMMAND_ID : std::map<std::string, COMMAND_ID>commandIdMap{{
+	-TURN_ON_LIGHT : std::map<std::string, COMMAND_ID>commandIdMap{{
+	+GetCommand(COMMAND_ID command_id) : std::string
+}
+
+
+class CommandListener {
+	+CommandListener(std::shared_ptr<IQueue<json>> queuePtr, std::shared_ptr<Iinvoker> invokerPtr)
+	+~CommandListener()
+	+OnData(json data) : RetStatus
+	-QueuePtr : std::shared_ptr<IQueue<json>>
+	-invokerPtr : std::shared_ptr<Iinvoker>
+	+listen() : void
+}
+
+
+class Executor {
+	+Executor()
+	+Executor(std::vector<std::tuple<std::string, Executor_ID, std::string>> queue_id_ret_map)
+	+~Executor()
+	+GetExecutorID(std::string QueueName) : Executor_ID
+	+GetQueueRetName(Executor_ID id) : std::string
+	-queue_id_ret_map : std::vector<std::tuple<std::string, Executor_ID, std::string>>
+	-"/GUI" : std::vector<std::tuple<std::string, Executor_ID, std::string>>queue_id_ret_map{{
+	-"/GUI_RET" : std::vector<std::tuple<std::string, Executor_ID, std::string>>queue_id_ret_map{{
+	-Executor_ID : std::vector<std::tuple<std::string, Executor_ID, std::string>>queue_id_ret_map{{
+	-GUI : std::vector<std::tuple<std::string, Executor_ID, std::string>>queue_id_ret_map{{
+}
+
+
+abstract class ICmdRetHandler <template<typename T>> {
+	+ICmdRetHandler()
+	+~ICmdRetHandler()
+	+{abstract} AddRetQueue(Executor_ID id, std::shared_ptr<IQueue<T>> queue) : RetStatus
+	+{abstract} Handle(const std::string& room, std::vector<uint8_t> message) : RetStatus
+	-executorQueues : std::map<Executor_ID, std::shared_ptr<IQueue<T>>>
+}
+
+
+abstract class ICommand <template<typename T>> {
+	+ICommand()
+	+~ICommand()
+	+{abstract} execute(const CommandContext& context) : RetStatus
+}
+
+
+abstract class ICommandGetter <template<typename T>> {
+	+ICommandGetter()
+	+~ICommandGetter()
+	+{abstract} GetCommand(std::string CommandName) : Icommand_t<T>
+}
+
+
+abstract class ICommandIdGetter <template<typename T>> {
+	+ICommandIdGetter()
+	+~ICommandIdGetter()
+	+{abstract} GetCommandId(std::string command_id) : T
+	+{abstract} GetCommand(T command_id) : std::string
+}
+
+
+abstract class IConverter <template<typename T, typename U>> {
+	+IConverter()
+	+~IConverter()
+	+{abstract} convert(const T& obj) : U
+}
+
+
+abstract class IExecutor <template<typename T>> {
+	+IExecutor()
+	+~IExecutor()
+	+{abstract} GetExecutorID(std::string QueueName) : T
+	+{abstract} GetQueueRetName(T id) : std::string
+}
+
+
+abstract class IListener <template<typename T>> {
+	+IListener()
+	+~IListener()
+	+{abstract} OnData(T data) : RetStatus
+	+{abstract} listen() : void
+}
+
+
+abstract class IMqttClient {
+	+IMqttClient(const std::string& uri, const std::string& clientId)
+	+IMqttClient(const std::string& uri, const std::string& clientId, const CertificationsPath& certs)
+	+~IMqttClient()
+	-m_certs : CertificationsPath
+	-m_useTls : bool
+	-m_client : mqtt::async_client
+	-m_subMutex : std::mutex
+	-m_clientId : std::string
+	-m_uri : std::string
+	-m_subscriptions : std::vector<std::pair<std::string, int>>
+	-ResubscribeAll() : void
+	+connect() : void
+	+{abstract} connected(const std::string& cause) : void
+	+{abstract} connection_lost(const std::string& cause) : void
+	+disconnect() : void
+	+{abstract} message_arrived(mqtt::const_message_ptr msg) : void
+	+publish(const std::string& topic, const std::string& message, int qos, bool retained) : void
+	+publish(const std::string& topic, const std::vector<uint8_t>& payload, int qos, bool retained) : void
+	+subscribe(const std::string& topic, int qos) : void
+}
+
+
+abstract class IParser <template<typename T>> {
+	+IParser()
+	+~IParser()
+	+{abstract} parse(T data) : RetStatus
+}
+
+
+abstract class IQueue <template<typename T>> {
+	+IQueue()
+	+~IQueue()
+	+{abstract} Dequeue() : T
+	+{abstract} Enqueue(const T& command) : int
+}
+
+
+abstract class IRoom {
+	+IRoom()
+	+~IRoom()
+	+{abstract} GetRoomStatus() : RoomStatus
+	+{abstract} GetRoomName() : std::string
+	+{abstract} SetRoomStatus(RoomStatus status) : void
+}
+
+
+abstract class IRoomCmdSender <template<typename T>> {
+	+IRoomCmdSender()
+	+~IRoomCmdSender()
+	+{abstract} SendCmd(const T cmd) : RetStatus
+}
+
+
+abstract class IRoomDataSaver <template<typename T>> {
+	+IRoomDataSaver()
+	+~IRoomDataSaver()
+	+{abstract} UpdateData(T data) : RetStatus
+	+{abstract} GetData() : T
+}
+
+
+abstract class IRoomObserver <template<typename T>> {
+	+IRoomObserver()
+	+~IRoomObserver()
+	+{abstract} OnDataChange(T data) : RetStatus
+	+{abstract} OnStateConnected() : RetStatus
+	+{abstract} OnStateDisconnected() : RetStatus
+}
+
+
+abstract class IRouter {
+	+IRouter()
+	+~IRouter()
+	+{abstract} route(const std::string& topic, const std::string& message) : RetStatus
+}
+
+
+abstract class IStorage <template<typename T>> {
+	+IStorage()
+	+~IStorage()
+	+{abstract} Get(T& data) : RetStatus
+	+{abstract} Store(const T& data) : RetStatus
+}
+
+
+abstract class ITopicGetter {
+	+ITopicGetter()
+	+~ITopicGetter()
+	+{abstract} GetTopic(const std::string& RoomName, const std::string& CommandName) : std::string
+}
+
+
+abstract class Iinvoker {
+	+Iinvoker()
+	+~Iinvoker()
+	+{abstract} invoke(json context) : RetStatus
+}
+
+
+class JsonParser {
+	+JsonParser(std::shared_ptr<IQueue<json_map>> queuePtr)
+	+~JsonParser()
+	+parse(std::string data) : RetStatus
+	-QueuePtr : std::shared_ptr<IQueue<json_map>>
+	-QueueName : std::string
+	+SetQueueName(const std::string& queueName) : void
+}
+
+
+class JsonStringConverter {
+	+JsonStringConverter()
+	+~JsonStringConverter()
+	+convert(const std::map<std::string, std::string>& obj) : std::string
+}
+
+
+class PosixQueue <template<typename T>> {
+	+PosixQueue(std::string queueName)
+	+PosixQueue(std::string queueName, int modes)
+	+PosixQueue(std::string queueName, int modes, int size)
+	+PosixQueue(std::string queueName, int modes, int size, int msg_sizPe)
+	+PosixQueue(const PosixQueue& obj)
+	+PosixQueue(PosixQueue&& obj)
+	+~PosixQueue()
+	+operator=(PosixQueue&& obj) : PosixQueue&
+	+operator=(const PosixQueue& obj) : PosixQueue&
+	+Enqueue(const T& command) : QueueRet
+	+Dequeue() : T
+	-modes : int
+	-permessions : int
+	-m_queueDescriptor : mqd_t
+	+GetQueueName() : std::string
+	-m_queueName : std::string
+}
+
+
+class PosixQueueListener <template<typename T>> {
+	+PosixQueueListener(std::shared_ptr<PosixQueue<T>> queue)
+	+~PosixQueueListener()
+	+OnData(T data) : RetStatus
+	-queue : std::shared_ptr<PosixQueue<T>>
+	+listen() : void
+}
+
+
+class PosixSem {
+	+PosixSem(std::string name, int flags)
+	+PosixSem(std::string name, int flags, int mode, int value)
+	+PosixSem(const PosixSem& obj)
+	+PosixSem(PosixSem&& obj)
+	+~PosixSem()
+	+operator=(const PosixSem& obj) : PosixSem&
+	+operator=(PosixSem&& obj) : PosixSem&
+	+Post() : RetStatus
+	+TimedWait(int milliseconds) : RetStatus
+	+TryWait() : RetStatus
+	+Unlink() : RetStatus
+	+Wait() : RetStatus
+	+close() : RetStatus
+	+getValue(int& value) : RetStatus
+	+open(std::string name, int flags) : RetStatus
+	+open(std::string name, int flags, int mode, int value) : RetStatus
+	-flags : int
+	-modes : int
+	-value : int
+	-sem : sem_t*
+	-name : std::string
+}
+
+
+class PosixStorage {
+	+PosixStorage(std::string name, int flags, std::size_t size)
+	+PosixStorage(std::string name, int flags, int permissions, std::size_t size)
+	+PosixStorage(const PosixStorage& obj)
+	+PosixStorage(PosixStorage&& obj)
+	+~PosixStorage()
+	+operator=(const PosixStorage& obj) : PosixStorage&
+	+operator=(PosixStorage&& obj) : PosixStorage&
+	+Get(std::string& data) : RetStatus
+	+Store(const std::string& data) : RetStatus
+	-fd : int
+	-flags : int
+	-permissions : int
+	-{static} DEFAULT_SIZE : static constexpr std::size_t
+	-size : std::size_t
+	-name : std::string
+	-Map() : void
+	-Release() : void
+	-ptr_data : void*
+}
+
+
+class ProcessListener <template<typename T>> {
+	+ProcessListener(std::shared_ptr<PosixQueue<T>> posixQueuePtr, std::shared_ptr<ProcessParser<T>> parserPtr)
+	+~ProcessListener()
+	+OnData(T data) : RetStatus
+	-PosixQueuePtr : std::shared_ptr<PosixQueue<T>>
+	-parser : std::shared_ptr<ProcessParser<T>>
+	+listen() : void
+}
+
+
+abstract class ProcessParser <template<typename T>> {
+	+ProcessParser()
+	+~ProcessParser()
+	+{abstract} parse(T data) : RetStatus
+	+{abstract} SetQueueName(const std::string& queueName) : void
+}
+
+
+class ProtectedQueue <template<typename T>> {
+	+ProtectedQueue()
+	+~ProtectedQueue()
+	+Enqueue(const T& command) : QueueRet
+	+Dequeue() : T
+	-mtx : std::mutex
+	-q : std::queue<T>
+}
+
+
+class Room {
+	+Room(std::string name)
+	+~Room()
+	+GetRoomStatus() : RoomStatus
+	-status : RoomStatus
+	+GetRoomName() : std::string
+	-name : std::string
+	+SetRoomStatus(RoomStatus status) : void
+}
+
+
+class RoomCmdSender {
+	+RoomCmdSender(std::shared_ptr<IMqttClient> client, std::shared_ptr<IRoom> room)
+	+~RoomCmdSender()
+	+SendCmd(const std::vector<uint8_t> cmd) : RetStatus
+	-client : std::shared_ptr<IMqttClient>
+	-room : std::shared_ptr<IRoom>
+}
+
+
+class RoomDataSaver {
+	+RoomDataSaver(std::shared_ptr<IRoom> room, std::unique_ptr<PosixSem> sem, std::unique_ptr<IStorage<std::string>> storage)
+	+~RoomDataSaver()
+	+UpdateData(nlohmann::json data) : RetStatus
+	+GetData() : nlohmann::json
+	-data : nlohmann::json
+	-mtx : std::mutex
+	-room : std::shared_ptr<IRoom>
+	-storage : std::unique_ptr<IStorage<std::string>>
+	-sem : std::unique_ptr<PosixSem>
+}
+
+
+class RoomManager <template<typename T>> {
+	+RoomManager()
+	+~RoomManager()
+	+GetRoomCmdSender(std::string room_name) : std::shared_ptr<IRoomCmdSender<T>>
+	-room_cmd_senders : std::unordered_map<std::string, std::shared_ptr<IRoomCmdSender<T>>>
+	+AddRoomCmdSender(std::string room_name, std::shared_ptr<IRoomCmdSender<T>> room) : void
+}
+
+
+class RoomObserver {
+	+RoomObserver(std::shared_ptr<IRoomDataSaver<nlohmann::json>> data_saver, std::shared_ptr<IRoom> room)
+	+~RoomObserver()
+	+OnDataChange(nlohmann::json data) : RetStatus
+	+OnStateConnected() : RetStatus
+	+OnStateDisconnected() : RetStatus
+	-room : std::shared_ptr<IRoom>
+	-data_saver : std::shared_ptr<IRoomDataSaver<nlohmann::json>>
+}
+
+
+class RoomObserverManager {
+	+RoomObserverManager()
+	+~RoomObserverManager()
+	+AddObserver(std::shared_ptr<IRoomObserver<nlohmann::json>> observer, std::shared_ptr<IRoom> room) : RetStatus
+	+RemoveObserver(std::shared_ptr<IRoomObserver<nlohmann::json>>, std::shared_ptr<IRoom> room) : RetStatus
+	-observers : std::map<std::shared_ptr<IRoom>, std::shared_ptr<IRoomObserver<nlohmann::json>>>
+	+GetObserver(std::shared_ptr<IRoom> room) : std::shared_ptr<IRoomObserver<nlohmann::json>>
+	+GetObserver(const std::string& RoomName) : std::shared_ptr<IRoomObserver<nlohmann::json>>
+}
+
+
+class SetBrightnessCommand {
+	+SetBrightnessCommand(std::shared_ptr<RoomManager<Cmd_t>> room_manager)
+	+~SetBrightnessCommand()
+	+execute(const CommandContext& context) : RetStatus
+	-room_manager : std::shared_ptr<RoomManager<Cmd_t>>
+}
+
+
+class SmartHomeMqttClient {
+	+SmartHomeMqttClient(const std::string& uri, const std::string& clientId, std::shared_ptr<IRouter> router)
+	+SmartHomeMqttClient(const std::string& uri, const std::string& clientId, const CertificationsPath& certs, std::shared_ptr<IRouter> router)
+	+~SmartHomeMqttClient()
+	-router : std::shared_ptr<IRouter>
+	+connected(const std::string& cause) : void
+	+connection_lost(const std::string& cause) : void
+	+message_arrived(mqtt::const_message_ptr msg) : void
+}
+
+
+class SmartHomeRouter {
+	+SmartHomeRouter(std::shared_ptr<RoomObserverManager> manager, std::shared_ptr<ICmdRetHandler<std::string>> cmd_ret_handler)
+	+SmartHomeRouter(std::shared_ptr<RoomObserverManager> manager, std::shared_ptr<ICmdRetHandler<std::string>> cmd_ret_handler, std::map<std::string, Handler_t> handlers)
+	+~SmartHomeRouter()
+	+AddHandler(const std::string& key, function<RetStatus ( std::shared_ptr<IRoomObserver<nlohmann::json>>observer, const std::string& payload )> handler) : RetStatus
+	+route(const std::string& topic, const std::string& message) : RetStatus
+	-GetRoomName(const std::string& topic, std::string& room) : bool {query}
+	-ParseTopic(const std::string& topic, std::string& room, std::string& key) : bool {query}
+	-handlers : std::map<std::string, Handler_t>
+	-cmd_ret_handler : std::shared_ptr<ICmdRetHandler<std::string>>
+	-room_observer_manager : std::shared_ptr<RoomObserverManager>
+}
+
+
+class StringJsonParser {
+	+StringJsonParser()
+	+~StringJsonParser()
+	+convert(const std::map<std::string, std::string>& obj) : std::string
+}
+
+
+class TopicGetter {
+	+TopicGetter()
+	+TopicGetter(const std::map<std::string, std::string>& TopicMap)
+	+~TopicGetter()
+	-TopicMap : std::map<std::string, std::string>
+	-TopicMap : std::map<std::string, std::string>
+	-TopicMap : std::map<std::string, std::string>
+	+GetTopic(const std::string& RoomName, const std::string& CommandName) : std::string
+}
+
+
+class TurnOffCommand {
+	+TurnOffCommand(std::shared_ptr<RoomManager<Cmd_t>> room_manager)
+	+~TurnOffCommand()
+	+execute(const CommandContext& context) : RetStatus
+	-room_manager : std::shared_ptr<RoomManager<Cmd_t>>
+}
+
+
+class TurnOnCommand {
+	+TurnOnCommand(std::shared_ptr<RoomManager<Cmd_t>> room_manager)
+	+~TurnOnCommand()
+	+execute(const CommandContext& context) : RetStatus
+	-room_manager : std::shared_ptr<RoomManager<Cmd_t>>
+}
+
+
+class invoker <template<typename T>> {
+	+invoker()
+	+invoker(std::shared_ptr<ICommandGetter<T>> command_getter, std::shared_ptr<IExecutor<Executor_ID>> executor)
+	+~invoker()
+	+invoke(json context) : RetStatus
+	-command_getter : std::shared_ptr<ICommandGetter<T>>
+	-executor : std::shared_ptr<IExecutor<Executor_ID>>
+}
+
+
+enum COMMAND_ID {
+	INVALID_COMMAND
+	SET_LIGHT_BRIGHTNESS
+	TURN_OFF_LIGHT
+	TURN_ON_LIGHT
+}
+
+
+enum Executor_ID {
+	GUI
+	INVALID
+	VOICE_ASSISSTANT
+}
+
+
+enum QueueRet {
+	FAILURE
+	SUCCESS
+}
+
+
+enum RetStatus {
+	FAILURE
+	SUCCESS
+}
+
+
+enum RoomStatus {
+	CONNECTED
+	DISCONNECTED
+}
+
+
+class CertificationsPath {
+	+ca_path : std::string
+	+cert_path : std::string
+	+key_path : std::string
+}
+
+
+class Command {
+	+command_id : COMMAND_ID
+	+queue_name : std::string
+	+room : std::string
+	+payloads : void*
+}
+
+
+class CommandContext {
+	+commandId : COMMAND_ID
+	+executorId : Executor_ID
+	+payload : nlohmann::json
+	+roomName : std::string
+}
+
+
+
+
+
+/' Inheritance relationships '/
+
+ICmdRetHandler <|-- CmdRetHandler
+
+
+ICommand <|-- SetBrightnessCommand
+
+
+ICommand <|-- TurnOffCommand
+
+
+ICommand <|-- TurnOnCommand
+
+
+ICommandGetter <|-- CommandGetter
+
+
+ICommandIdGetter <|-- CommandIdGetter
+
+
+IConverter <|-- JsonStringConverter
+
+
+IExecutor <|-- Executor
+
+
+IListener <|-- CommandListener
+
+
+IListener <|-- PosixQueueListener
+
+
+IListener <|-- ProcessListener
+
+
+IMqttClient <|-- SmartHomeMqttClient
+
+
+IParser <|-- ProcessParser
+
+
+IParser <|-- StringJsonParser
+
+
+IQueue <|-- PosixQueue
+
+
+IQueue <|-- ProtectedQueue
+
+
+IRoom <|-- Room
+
+
+IRoomCmdSender <|-- RoomCmdSender
+
+
+IRoomDataSaver <|-- RoomDataSaver
+
+
+IRoomObserver <|-- RoomObserver
+
+
+IRouter <|-- SmartHomeRouter
+
+
+IStorage <|-- PosixStorage
+
+
+ITopicGetter <|-- TopicGetter
+
+
+Iinvoker <|-- invoker
+
+
+ProcessParser <|-- JsonParser
+
+
+
+
+
+/' Aggregation relationships '/
+
+CmdRetHandler *-- ICommandIdGetter
+
+
+Command *-- COMMAND_ID
+
+
+CommandContext *-- COMMAND_ID
+
+
+CommandContext *-- Executor_ID
+
+
+CommandGetter *-- COMMAND_ID
+
+
+CommandIdGetter "4" *-- COMMAND_ID
+
+
+CommandListener *-- IQueue
+
+
+CommandListener o-- Iinvoker
+
+
+ICmdRetHandler *-- IQueue
+
+
+IMqttClient *-- CertificationsPath
+
+
+JsonParser *-- IQueue
+
+
+PosixQueueListener *-- PosixQueue
+
+
+ProcessListener *-- PosixQueue
+
+
+ProcessListener *-- ProcessParser
+
+
+Room *-- RoomStatus
+
+
+RoomCmdSender o-- IMqttClient
+
+
+RoomCmdSender o-- IRoom
+
+
+RoomDataSaver o-- IRoom
+
+
+RoomDataSaver o-- PosixSem
+
+
+RoomManager *-- IRoomCmdSender
+
+
+RoomObserver o-- IRoom
+
+
+SetBrightnessCommand *-- RoomManager
+
+
+SmartHomeMqttClient o-- IRouter
+
+
+SmartHomeRouter o-- RoomObserverManager
+
+
+TurnOffCommand *-- RoomManager
+
+
+TurnOnCommand *-- RoomManager
+
+
+invoker *-- ICommandGetter
+
+
+invoker *-- IExecutor
+
+
+
+
+
+
+/' Dependency relationships '/
+
+COMMAND_ID <.. CommandGetter
+
+
+COMMAND_ID <.. CommandIdGetter
+
+
+COMMAND_ID <.. CommandIdGetter
+
+
+CertificationsPath <.. IMqttClient
+
+
+CertificationsPath <.. SmartHomeMqttClient
+
+
+CommandContext <.. ICommand
+
+
+CommandContext <.. SetBrightnessCommand
+
+
+CommandContext <.. TurnOffCommand
+
+
+CommandContext <.. TurnOnCommand
+
+
+Executor_ID <.. CmdRetHandler
+
+
+Executor_ID <.. Executor
+
+
+Executor_ID <.. ICmdRetHandler
+
+
+ICommandGetter <.. invoker
+
+
+ICommandIdGetter <.. CmdRetHandler
+
+
+IExecutor <.. invoker
+
+
+IMqttClient <.. RoomCmdSender
+
+
+IQueue <.. CommandListener
+
+
+IQueue <.. ICmdRetHandler
+
+
+IQueue <.. JsonParser
+
+
+IRoom <.. RoomCmdSender
+
+
+IRoom <.. RoomDataSaver
+
+
+IRoom <.. RoomObserver
+
+
+IRoom <.. RoomObserverManager
+
+
+IRoom <.. RoomObserverManager
+
+
+IRoom <.. RoomObserverManager
+
+
+IRoomCmdSender <.. RoomManager
+
+
+IRouter <.. SmartHomeMqttClient
+
+
+IRouter <.. SmartHomeMqttClient
+
+
+Iinvoker <.. CommandListener
+
+
+PosixQueue <.. PosixQueue
+
+
+PosixQueue <.. PosixQueue
+
+
+PosixQueue <.. PosixQueue
+
+
+PosixQueue <.. PosixQueue
+
+
+PosixQueue <.. PosixQueueListener
+
+
+PosixQueue <.. ProcessListener
+
+
+PosixSem <.. PosixSem
+
+
+PosixSem <.. PosixSem
+
+
+PosixSem <.. PosixSem
+
+
+PosixSem <.. PosixSem
+
+
+PosixSem <.. RoomDataSaver
+
+
+PosixStorage <.. PosixStorage
+
+
+PosixStorage <.. PosixStorage
+
+
+PosixStorage <.. PosixStorage
+
+
+PosixStorage <.. PosixStorage
+
+
+ProcessParser <.. ProcessListener
+
+
+RoomManager <.. SetBrightnessCommand
+
+
+RoomManager <.. TurnOffCommand
+
+
+RoomManager <.. TurnOnCommand
+
+
+RoomObserverManager <.. SmartHomeRouter
+
+
+RoomObserverManager <.. SmartHomeRouter
+
+
+RoomStatus <.. IRoom
+
+
+RoomStatus <.. Room
+
+
+
+
+
+
+/' Nested objects '/
+
+
+
+@enduml
