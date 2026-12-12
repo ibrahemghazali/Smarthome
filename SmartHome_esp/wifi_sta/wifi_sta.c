@@ -15,8 +15,8 @@
 #include <netinet/in.h>
 
 /************************* MACROS ******************************/
-#define ROUTER_SSID "your wifi"
-#define PASSWORD "your password"
+#define ROUTER_SSID "ssid"
+#define PASSWORD "password"
 
 #define WIFI_CONNECTED BIT0
 #define WIFI_FAILED_TO_CONNECT BIT1

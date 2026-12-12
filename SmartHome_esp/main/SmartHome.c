@@ -8,7 +8,7 @@
 
 #define TAG "main"
 
-#define LED_GPIO 2
+#define LED_GPIO 25
 #define LED_LEDC_TIMER LEDC_TIMER_0
 #define LED_LEDC_MODE LEDC_LOW_SPEED_MODE
 #define LED_LEDC_CHANNEL LEDC_CHANNEL_0

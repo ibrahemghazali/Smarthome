@@ -116,8 +116,6 @@ static void publish_temp_hum(void)
     {
         enqueue_i16(s_topic_hum, s_hum, true, 1);
     }
-    enqueue_i16(s_topic_temp, 20, true, 1);
-    enqueue_i16(s_topic_hum, 50, true, 1);
 }
 
 /***********************SECTION:mqtt and wifi callbacks****************/
@@ -224,10 +222,10 @@ static void dht_task(void *arg)
     (void)arg;
     for (;;)
     {
-        int16_t hum = 5;
-        int16_t temp = 15;
-        // esp_err_t err = dht_read_data(DHT_TYPE_DHT11, SMARTHOME_DHT_GPIO, &hum, &temp);
-        esp_err_t err = ESP_OK; /* fake data for testing without a sensor */
+        int16_t hum = 0;
+        int16_t temp = 0;
+        // esp_err_t err = ESP_OK;
+        esp_err_t err = dht_read_data(DHT_TYPE_DHT11, SMARTHOME_DHT_GPIO, &hum, &temp);
         if (ESP_OK == err)
         {
             if (VALUE_INVALID == s_temp || abs(temp - s_temp) >= SMARTHOME_DHT_THRESHOLD)
